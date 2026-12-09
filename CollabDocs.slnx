@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="CollabDocs.API/CollabDocs.API.csproj" />
+  <Project Path="CollabDocs.Application/CollabDocs.Application.csproj" />
+  <Project Path="CollabDocs.Domain/CollabDocs.Domain.csproj" />
+  <Project Path="CollabDocs.Infrastructure/CollabDocs.Infrastructure.csproj" />
+  <Project Path="CollabDocs.Tests/CollabDocs.Tests.csproj" />
+</Solution>

@@ -1,0 +1,6 @@
+@CollabDocs.API_HostAddress = http://localhost:5276
+
+GET {{CollabDocs.API_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
