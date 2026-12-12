@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Text;
+using CollabDocs.Domain.Entities;
 
 namespace CollabDocs.Infrastructure.Persistence
 {
@@ -14,6 +15,6 @@ namespace CollabDocs.Infrastructure.Persistence
         {
 
         }
-
+        public DbSet<Document> Documents { get; set; }
     }
 }

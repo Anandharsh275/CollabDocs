@@ -50,5 +50,27 @@ namespace CollabDocs.Infrastructure.Services.Auth
             };
         }
 
+        public async Task<AuthResponse>LoginAsync(LoginRequest request)
+        {
+            var user=await _userManager.FindByEmailAsync(request.Email);
+            if (user == null)
+            {
+                throw new UnauthorizedAccessException("Invalid email or password.");
+            }
+            var isPasswordValid=await _userManager.CheckPasswordAsync(user, request.Password);
+            if(!isPasswordValid)
+            {
+                throw new UnauthorizedAccessException("Invalid email or password.");
+            }
+            var token=_jwtTokenService.GenerateToken(user.Id.ToString(), user.Email, user.DisplayName);
+            return new AuthResponse
+            {
+                Token = token,
+                DisplayName = user.DisplayName,
+                Email = user.Email,
+                ExpiresAt = DateTime.UtcNow.AddHours(1) // Set the expiration time as needed
+            };
+        }
+
     }
 }
