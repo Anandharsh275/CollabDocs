@@ -16,5 +16,19 @@ namespace CollabDocs.Infrastructure.Persistence
 
         }
         public DbSet<Document> Documents { get; set; }
+        public DbSet<DocumentPermission> DocumentPermissions { get; set; }
+        protected override void
+        OnModelCreating(ModelBuilder builder)
+        {
+            base.OnModelCreating(builder);
+            builder.Entity<DocumentPermission>(entity =>
+            {
+                entity.HasKey(p => p.Id);
+                entity.HasOne(p => p.Document).WithMany().HasForeignKey(p => p.DocumentId).OnDelete(DeleteBehavior.Cascade);
+                entity.HasIndex(p => new { p.DocumentId, p.UserId }).IsUnique();
+                entity.Property(p => p.Role).HasConversion<string>();
+            });
+               
+        }
     }
 }
