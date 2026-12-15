@@ -40,23 +40,42 @@ namespace CollabDocs.Infrastructure.Services.Documents
         //Get all documents for a specific user
         public async Task<List<DocumentResponse>>GetAllAsync(Guid ownerId)
         {
-            var documents=await _context.Documents.Where(d=>d.OwnerId == ownerId).OrderByDescending(d => d.UpdatedAt).ToListAsync();
+            var ownedDocuments= await _context.Documents.Where(d => d.OwnerId == ownerId).OrderByDescending(d => d.UpdatedAt).ToListAsync();
+            var sharedDocuments = await _context.DocumentPermissions
+                .Where(p => p.UserId == ownerId)
+                .Select(p => p.Document)
+                .OrderByDescending(d => d.UpdatedAt)
+                .ToListAsync();
+            var documents = ownedDocuments
+    .Concat(sharedDocuments)
+    .DistinctBy(d => d.Id)
+    .OrderByDescending(d => d.UpdatedAt)
+    .ToList();
             return documents.Select(MapToResponse).ToList();
         }
         //Get single document
-        public async Task<DocumentResponse?>GetByIdAsync(Guid ownerId,Guid documentId)
+        public async Task<DocumentResponse?> GetByIdAsync(Guid ownerId, Guid documentId)
         {
-            var document=await _context.Documents.FirstOrDefaultAsync(d=>d.Id==documentId&& d.OwnerId == ownerId);
+            var role = await GetUserRoleAsync(ownerId, documentId);
+            if(role==null)
+            {
+                return null;
+            }
+            var document = await _context.Documents.FirstOrDefaultAsync(d => d.Id == documentId);
             if (document == null)
             {
                 return null;
             }
             return MapToResponse(document);
-
         }
         //Update a document
         public async Task<DocumentResponse?>UpdateAsync(Guid ownerId,Guid documentId,UpdateDocumentRequest request)
         {
+            var role= await GetUserRoleAsync(ownerId, documentId);
+            if(role != DocumentRole.Owner&&role!=DocumentRole.Editor)
+            {
+                return null;
+            }
             var document=await _context.Documents.FirstOrDefaultAsync(d=>d.Id == documentId && d.OwnerId == ownerId);
             if (document == null)
             {
@@ -72,6 +91,11 @@ namespace CollabDocs.Infrastructure.Services.Documents
         //Delete a document
         public async Task<bool> DeleteAsync(Guid ownerId, Guid documentId)
         {
+            var role=await GetUserRoleAsync(ownerId, documentId);
+            if(role != DocumentRole.Owner)
+            {
+                return false;
+            }
             var document = await _context.Documents.FirstOrDefaultAsync(d => d.Id == documentId && d.OwnerId == ownerId);
             if (document == null)
             {
@@ -171,7 +195,21 @@ namespace CollabDocs.Infrastructure.Services.Documents
             await _context.SaveChangesAsync();
             return true;
         }
-
+        private async Task<DocumentRole?>GetUserRoleAsync(Guid userId,Guid documentId)
+        {
+            var document = await _context.Documents.FirstOrDefaultAsync(d => d.Id == documentId);
+            if (document == null)
+            {
+                return null;
+            }
+            if (document.OwnerId == userId)
+            {
+                return DocumentRole.Owner;
+            }
+            var permission=await _context.DocumentPermissions.FirstOrDefaultAsync(p => p.DocumentId == documentId && p.UserId == userId);
+            return permission?.Role;
+        }
+       
         //Entity to DTO mapping
         private static DocumentResponse MapToResponse(Document document)
         {
